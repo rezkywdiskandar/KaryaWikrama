@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Banner Promosi 3D — KaryaWikrama (1920×1080)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet"
+    />
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #ffffff;
+            --stone-900: #1c1917;
+            --stone-800: #292524;
+            --stone-600: #57534e;
+            --stone-500: #78716c;
+            --stone-300: #d6d3d1;
+            --stone-200: #e7e5e4;
+            --stone-100: #f5f5f4;
+            --orange-50: #fff7ed;
+            --orange-100: #ffedd5;
+            --orange-200: #fed7aa;
+            --orange-400: #fb923c;
+            --orange-500: #f97316;
+            --orange-600: #ea580c;
+            --orange-700: #c2410c;
+            --orange-800: #9a3412;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+            background: #18181b;
+            color: var(--stone-900);
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body.export-mode {
+            background: #ffffff;
+        }
+
+        /* Viewport wrapper centers and scales the 1920x1080 stage in preview mode */
+        #viewport-wrapper {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 24px 88px;
+        }
+
+        body.export-mode #viewport-wrapper {
+            padding: 0;
+            display: block;
+        }
+
+        #stage-scaler {
+            position: relative;
+            width: 1920px;
+            height: 1080px;
+            transform-origin: center center;
+            box-shadow: 0 32px 80px rgba(0, 0, 0, 0.45);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        body.export-mode #stage-scaler {
+            transform: none !important;
+            box-shadow: none;
+            border-radius: 0;
+        }
+
+        /* Exact 1920x1080 Banner Stage */
+        #banner-stage {
+            position: relative;
+            width: 1920px;
+            height: 1080px;
+            background: #ffffff;
+            overflow: hidden;
+            perspective: 1200px;
+            user-select: none;
+        }
+
+        /* Background layers matching spatial-depth-hero.blade.php */
+        .bg-radial-top {
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 75% 65% at 50% -5%, rgba(255, 237, 213, 0.9), rgba(255, 247, 237, 0.45) 45%, rgba(255, 255, 255, 0) 75%),
+                radial-gradient(circle at 18% 82%, rgba(254, 215, 170, 0.32), transparent 42%),
+                radial-gradient(circle at 84% 78%, rgba(254, 215, 170, 0.28), transparent 40%);
+            pointer-events: none;
+        }
+
+        .bg-dot-grid {
+            position: absolute;
+            inset: 0;
+            background-image: radial-gradient(rgba(120, 113, 108, 0.16) 1.2px, transparent 1.2px);
+            background-size: 32px 32px;
+            mask-image: radial-gradient(ellipse 85% 80% at 50% 50%, #000 35%, transparent 90%);
+            -webkit-mask-image: radial-gradient(ellipse 85% 80% at 50% 50%, #000 35%, transparent 90%);
+            pointer-events: none;
+        }
+
+        .bg-center-halo {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 920px;
+            height: 640px;
+            transform: translate(-50%, -50%);
+            background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.96) 42%, rgba(255, 255, 255, 0.72) 68%, rgba(255, 255, 255, 0) 100%);
+            pointer-events: none;
+            z-index: 15;
+        }
+
+        /* 3D Scene Container */
+        #spatial-scene {
+            position: absolute;
+            inset: 0;
+            transform-style: preserve-3d;
+            z-index: 10;
+            will-change: transform;
+        }
+
+        /* 3D Spatial Cards */
+        .spatial-card {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 268px;
+            height: 335px; /* 4:5 aspect ratio */
+            transform-style: preserve-3d;
+            will-change: transform;
+            cursor: pointer;
+        }
+
+        .spatial-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border-radius: 26px;
+            overflow: hidden;
+            background: var(--stone-100);
+            box-shadow:
+                0 24px 48px -12px rgba(28, 25, 23, 0.16),
+                0 10px 24px -8px rgba(194, 65, 12, 0.10),
+                0 0 0 1px rgba(28, 25, 23, 0.08);
+            transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                        opacity 0.35s ease,
+                        filter 0.35s ease,
+                        box-shadow 0.45s ease;
+        }
+
+        .spatial-card:hover .spatial-card-inner {
+            box-shadow:
+                0 32px 64px -12px rgba(194, 65, 12, 0.25),
+                0 0 0 2px rgba(251, 146, 60, 0.85);
+        }
+
+        .spatial-card-inner img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: top center;
+            display: block;
+            transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .spatial-card:hover .spatial-card-inner img {
+            transform: scale(1.06);
+        }
+
+        .card-sheen {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                135deg,
+                rgba(255, 255, 255, 0.26) 0%,
+                rgba(255, 255, 255, 0) 42%,
+                rgba(28, 25, 23, 0.28) 100%
+            );
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .card-badge {
+            position: absolute;
+            left: 14px;
+            bottom: 14px;
+            z-index: 3;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(254, 215, 170, 0.9);
+            box-shadow: 0 4px 12px rgba(28, 25, 23, 0.12);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            color: var(--orange-700);
+        }
+
+        .card-badge-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--orange-600);
+        }
+
+        /* Center Typography & Branding */
+        #hero-typography {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%) translateZ(40px);
+            z-index: 25;
+            width: 780px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        .brand-row {
+            display: inline-flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 24px;
+            padding: 8px 18px 8px 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid var(--stone-200);
+            box-shadow: 0 8px 24px rgba(28, 25, 23, 0.06);
+        }
+
+        .brand-logo {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            object-fit: cover;
+            border: 1px solid var(--stone-200);
+        }
+
+        .brand-name {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--stone-900);
+            letter-spacing: -0.01em;
+        }
+
+        .brand-divider {
+            width: 1px;
+            height: 18px;
+            background: var(--stone-300);
+        }
+
+        .eyebrow-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: var(--orange-50);
+            border: 1px solid var(--orange-200);
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--orange-600);
+            box-shadow: 0 0 0 4px rgba(234, 88, 12, 0.18);
+        }
+
+        .eyebrow-text {
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--orange-700);
+        }
+
+        .headline {
+            font-size: 76px;
+            font-weight: 800;
+            line-height: 1.04;
+            letter-spacing: -0.035em;
+            color: var(--stone-900);
+            margin-bottom: 20px;
+        }
+
+        .headline .accent {
+            color: var(--orange-700);
+        }
+
+        .subheadline {
+            font-size: 21px;
+            font-weight: 400;
+            line-height: 1.55;
+            color: var(--stone-600);
+            max-width: 620px;
+            margin-bottom: 28px;
+        }
+
+        .jurusan-pills {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 32px;
+        }
+
+        .jurusan-pill {
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            color: var(--stone-800);
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid var(--stone-200);
+            box-shadow: 0 2px 8px rgba(28, 25, 23, 0.04);
+        }
+
+        .cta-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+        }
+
+        .cta-primary {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 16px 32px;
+            border-radius: 12px;
+            background: var(--orange-700);
+            color: #ffffff;
+            font-size: 17px;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            box-shadow: 0 12px 28px -6px rgba(194, 65, 12, 0.42);
+        }
+
+        .cta-secondary {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 16px 26px;
+            border-radius: 12px;
+            background: #ffffff;
+            border: 1.5px solid var(--stone-300);
+            color: var(--stone-800);
+            font-size: 16px;
+            font-weight: 600;
+            box-shadow: 0 6px 16px rgba(28, 25, 23, 0.05);
+        }
+
+        .cta-secondary strong {
+            color: var(--orange-700);
+            font-weight: 700;
+        }
+
+        /* Bottom subtle footer strip inside banner */
+        .banner-footer-tag {
+            position: absolute;
+            bottom: 26px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 25;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 7px 18px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.85);
+            border: 1px solid var(--stone-200);
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--stone-600);
+        }
+
+        .banner-footer-tag span {
+            color: var(--orange-700);
+            font-weight: 700;
+        }
+
+        /* Interactive Control Bar (hidden in export-mode) */
+        #controls-bar {
+            position: fixed;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            border-radius: 14px;
+            background: rgba(24, 24, 27, 0.92);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+            color: #f4f4f5;
+            font-size: 13px;
+        }
+
+        body.export-mode #controls-bar,
+        #controls-bar.hidden {
+            display: none !important;
+        }
+
+        .ctrl-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding-right: 10px;
+            border-right: 1px solid rgba(255, 255, 255, 0.14);
+        }
+
+        .ctrl-group:last-child {
+            padding-right: 0;
+            border-right: none;
+        }
+
+        .ctrl-label {
+            color: #a1a1aa;
+            font-size: 12px;
+            font-weight: 600;
+            margin-right: 4px;
+        }
+
+        .ctrl-btn {
+            appearance: none;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: rgba(255, 255, 255, 0.08);
+            color: #f4f4f5;
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 600;
+            padding: 7px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .ctrl-btn:hover {
+            background: rgba(255, 255, 255, 0.16);
+        }
+
+        .ctrl-btn.active {
+            background: var(--orange-700);
+            border-color: var(--orange-500);
+            color: #ffffff;
+        }
+
+        .ctrl-btn.primary {
+            background: var(--orange-600);
+            border-color: var(--orange-500);
+            color: #ffffff;
+        }
+
+        .ctrl-btn.primary:hover {
+            background: var(--orange-700);
+        }
+    </style>
+</head>
+<body>
+    <div id="viewport-wrapper">
+        <div id="stage-scaler">
+            <div id="banner-stage">
+                <div class="bg-radial-top"></div>
+                <div class="bg-dot-grid"></div>
+
+                <div id="spatial-scene">
+                    <!-- 7 Jurusan Cards -->
+                    <div class="spatial-card" data-card="0">
+                        <div class="spatial-card-inner">
+                            <img src="../images/hero/pplg.jpg" alt="PPLG SMK Wikrama" crossorigin="anonymous" />
+                            <div class="card-sheen"></div>
+                            <div class="card-badge"><span class="card-badge-dot"></span>PPLG</div>
+                        </div>
+                    </div>
+
+                    <div class="spatial-card" data-card="1">
+                        <div class="spatial-card-inner">
+                            <img src="../images/hero/dkv.jpg" alt="DKV SMK Wikrama" crossorigin="anonymous" />
+                            <div class="card-sheen"></div>
+                            <div class="card-badge"><span class="card-badge-dot"></span>DKV</div>
+                        </div>
+                    </div>
+
+                    <div class="spatial-card" data-card="2">
+                        <div class="spatial-card-inner">
+                            <img src="../images/hero/tjkt.jpg" alt="TJKT SMK Wikrama" crossorigin="anonymous" />
+                            <div class="card-sheen"></div>
+                            <div class="card-badge"><span class="card-badge-dot"></span>TJKT</div>
+                        </div>
+                    </div>
+
+                    <div class="spatial-card" data-card="3">
+                        <div class="spatial-card-inner">
+                            <img src="../images/hero/mplb.jpg" alt="MPLB SMK Wikrama" crossorigin="anonymous" />
+                            <div class="card-sheen"></div>
+                            <div class="card-badge"><span class="card-badge-dot"></span>MPLB</div>
+                        </div>
+                    </div>
+
+                    <div class="spatial-card" data-card="4">
+                        <div class="spatial-card-inner">
+                            <img src="../images/hero/pmn.jpg" alt="PMN SMK Wikrama" crossorigin="anonymous" />
+                            <div class="card-sheen"></div>
+                            <div class="card-badge"><span class="card-badge-dot"></span>PMN</div>
+                        </div>
+                    </div>
+
+                    <div class="spatial-card" data-card="5">
+                        <div class="spatial-card-inner">
+                            <img src="../images/hero/kln.jpg" alt="KLN SMK Wikrama" crossorigin="anonymous" />
+                            <div class="card-sheen"></div>
+                            <div class="card-badge"><span class="card-badge-dot"></span>KLN</div>
+                        </div>
+                    </div>
+
+                    <div class="spatial-card" data-card="6">
+                        <div class="spatial-card-inner">
+                            <img src="../images/hero/htl.jpg" alt="HTL SMK Wikrama" crossorigin="anonymous" />
+                            <div class="card-sheen"></div>
+                            <div class="card-badge"><span class="card-badge-dot"></span>HTL</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-center-halo"></div>
+
+                <div id="hero-typography">
+                    <div class="brand-row">
+                        <img src="../images/logo-wikrama.jpg" alt="Logo SMK Wikrama" class="brand-logo" crossorigin="anonymous" />
+                        <span class="brand-name">KaryaWikrama</span>
+                        <span class="brand-divider"></span>
+                        <div class="eyebrow-pill">
+                            <span class="pulse-dot"></span>
+                            <span class="eyebrow-text">Project TEFA SMK Wikrama</span>
+                        </div>
+                    </div>
+
+                    <h1 class="headline">
+                        Karya Nyata<br />
+                        <span class="accent">Siswa Wikrama.</span>
+                    </h1>
+
+                    <p class="subheadline">
+                        Jelajahi portofolio produk fisik, aset digital, dan layanan jasa dari tujuh kompetensi keahlian — siap dilihat dan dipesan langsung.
+                    </p>
+
+                    <div class="jurusan-pills">
+                        <span class="jurusan-pill">PPLG</span>
+                        <span class="jurusan-pill">DKV</span>
+                        <span class="jurusan-pill">TJKT</span>
+                        <span class="jurusan-pill">MPLB</span>
+                        <span class="jurusan-pill">PMN</span>
+                        <span class="jurusan-pill">KLN</span>
+                        <span class="jurusan-pill">HTL</span>
+                    </div>
+
+                    <div class="cta-row">
+                        <div class="cta-primary">
+                            <span>Lihat Karya Jurusan</span>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M5 12h14"></path>
+                                <path d="m12 5 7 7-7 7"></path>
+                            </svg>
+                        </div>
+                        <div class="cta-secondary">
+                            <span>Etalase Resmi</span>
+                            <strong>• 7 Jurusan TEFA</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="banner-footer-tag">
+                    Produk Fisik • Aset Digital • Layanan Jasa — <span>SMK Wikrama Bogor</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="controls-bar">
+        <div class="ctrl-group">
+            <span class="ctrl-label">Pose 3D:</span>
+            <button class="ctrl-btn active" data-pose="spatial">Spatial Hero</button>
+            <button class="ctrl-btn" data-pose="fan">Dynamic Fan</button>
+            <button class="ctrl-btn" data-pose="showcase">Showcase</button>
+        </div>
+        <div class="ctrl-group">
+            <button class="ctrl-btn active" id="toggle-anim">Animasi 3D: ON</button>
+        </div>
+        <div class="ctrl-group">
+            <button class="ctrl-btn primary" id="btn-export">Download PNG (1920×1080)</button>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
+    <script>
+        (function () {
+            const params = new URLSearchParams(window.location.search);
+            const isExportMode = params.get('export') === '1';
+
+            if (isExportMode) {
+                document.body.classList.add('export-mode');
+            }
+
+            const scaler = document.getElementById('stage-scaler');
+            const stage = document.getElementById('banner-stage');
+            const scene = document.getElementById('spatial-scene');
+            const cards = Array.from(document.querySelectorAll('.spatial-card'));
+
+            // Pose presets (coordinates in px from center 960,540)
+            const poses = {
+                spatial: [
+                    // Left wing
+                    { x: -700, y: -235, z: 120, rx: -8,  ry: 16,  rz: -7, scale: 1.00, phase: 0.0 }, // PPLG
+                    { x: -535, y: 270,  z: 70,  rx: 9,   ry: 13,  rz: 5,  scale: 0.90, phase: 1.1 }, // DKV
+                    { x: -805, y: 125,  z: -25, rx: 4,   ry: 21,  rz: -11,scale: 0.86, phase: 2.2 }, // TJKT
+                    { x: -475, y: -305, z: -90, rx: -11, ry: 15,  rz: 7,  scale: 0.78, phase: 3.3 }, // MPLB
+                    // Right wing
+                    { x: 690,  y: -225, z: 115, rx: -8,  ry: -16, rz: 7,  scale: 0.98, phase: 0.7 }, // PMN
+                    { x: 795,  y: 130,  z: 35,  rx: 5,   ry: -20, rz: 10, scale: 0.90, phase: 1.8 }, // KLN
+                    { x: 520,  y: 275,  z: -45, rx: 10,  ry: -14, rz: -6, scale: 0.86, phase: 2.9 }, // HTL
+                ],
+                fan: [
+                    { x: -760, y: -150, z: -40, rx: -4, ry: 24,  rz: -14, scale: 0.88, phase: 0.0 },
+                    { x: -600, y: -250, z: 60,  rx: -8, ry: 18,  rz: -8,  scale: 0.94, phase: 0.9 },
+                    { x: -640, y: 210,  z: 90,  rx: 8,  ry: 18,  rz: 6,   scale: 0.96, phase: 1.8 },
+                    { x: -460, y: 310,  z: -30, rx: 12, ry: 12,  rz: 10,  scale: 0.82, phase: 2.7 },
+                    { x: 610,  y: -245, z: 75,  rx: -8, ry: -18, rz: 8,   scale: 0.95, phase: 0.6 },
+                    { x: 765,  y: -115, z: -30, rx: -4, ry: -24, rz: 14,  scale: 0.88, phase: 1.5 },
+                    { x: 635,  y: 220,  z: 85,  rx: 9,  ry: -16, rz: -7,  scale: 0.96, phase: 2.4 },
+                ],
+                showcase: [
+                    { x: -730, y: -240, z: 140, rx: -6, ry: 14,  rz: -4, scale: 1.02, phase: 0.0 },
+                    { x: -730, y: 170,  z: 100, rx: 6,  ry: 14,  rz: 4,  scale: 0.98, phase: 1.0 },
+                    { x: -505, y: -330, z: -80, rx: -8, ry: 10,  rz: -8, scale: 0.76, phase: 2.0 },
+                    { x: -500, y: 315,  z: -80, rx: 8,  ry: 10,  rz: 8,  scale: 0.76, phase: 3.0 },
+                    { x: 730,  y: -240, z: 140, rx: -6, ry: -14, rz: 4,  scale: 1.02, phase: 0.5 },
+                    { x: 730,  y: 170,  z: 100, rx: 6,  ry: -14, rz: -4, scale: 0.98, phase: 1.5 },
+                    { x: 505,  y: 315,  z: -70, rx: 8,  ry: -10, rz: -8, scale: 0.78, phase: 2.5 },
+                ],
+            };
+
+            let activePose = 'spatial';
+            let animEnabled = !isExportMode;
+            let hoveredIdx = null;
+            let targetTiltX = 0;
+            let targetTiltY = 0;
+            let currentTiltX = 0;
+            let currentTiltY = 0;
+
+            function fitStageToViewport() {
+                if (isExportMode) return;
+                const padW = 48;
+                const padH = 112;
+                const availW = Math.max(320, window.innerWidth - padW);
+                const availH = Math.max(240, window.innerHeight - padH);
+                const scale = Math.min(availW / 1920, availH / 1080, 1);
+                scaler.style.transform = `scale(${scale.toFixed(4)})`;
+            }
+
+            window.addEventListener('resize', fitStageToViewport);
+            fitStageToViewport();
+
+            // Hover focus effect matching spatial-hero.js
+            function applyHoverVisuals() {
+                cards.forEach((card, idx) => {
+                    const inner = card.querySelector('.spatial-card-inner');
+                    const isDimmed = hoveredIdx !== null && hoveredIdx !== idx;
+                    const isHovered = hoveredIdx === idx;
+                    inner.style.opacity = isDimmed ? '0.35' : '1';
+                    inner.style.filter = isDimmed ? 'blur(5px) brightness(0.6)' : 'blur(0px) brightness(1)';
+                    inner.style.transform = isHovered ? 'scale(1.08)' : 'scale(1)';
+                    card.style.zIndex = isHovered ? '30' : '';
+                });
+            }
+
+            if (!isExportMode) {
+                cards.forEach((card, idx) => {
+                    card.addEventListener('mouseenter', () => {
+                        hoveredIdx = idx;
+                        applyHoverVisuals();
+                    });
+                    card.addEventListener('mouseleave', () => {
+                        hoveredIdx = null;
+                        applyHoverVisuals();
+                    });
+                });
+
+                window.addEventListener('pointermove', (e) => {
+                    targetTiltX = (e.clientY / window.innerHeight - 0.5) * -8;
+                    targetTiltY = (e.clientX / window.innerWidth - 0.5) * 8;
+                }, { passive: true });
+            }
+
+            function renderCards(timeSec) {
+                const coordsList = poses[activePose];
+
+                if (!isExportMode) {
+                    currentTiltX += (targetTiltX - currentTiltX) * 0.08;
+                    currentTiltY += (targetTiltY - currentTiltY) * 0.08;
+                    scene.style.transform = `rotateX(${currentTiltX.toFixed(3)}deg) rotateY(${currentTiltY.toFixed(3)}deg)`;
+                }
+
+                cards.forEach((card, idx) => {
+                    const c = coordsList[idx];
+                    const floatY = animEnabled ? Math.sin(timeSec * 1.15 + c.phase) * 9 : 0;
+                    const floatRot = animEnabled ? Math.cos(timeSec * 0.85 + c.phase) * 1.4 : 0;
+                    const isHovered = hoveredIdx === idx;
+                    const ry = isHovered ? 0 : c.ry;
+                    const rx = isHovered ? 0 : c.rx;
+
+                    card.style.transform =
+                        `translate3d(calc(-50% + ${c.x}px), calc(-50% + ${(c.y + floatY).toFixed(2)}px), ${c.z}px) ` +
+                        `rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${(c.rz + floatRot).toFixed(2)}deg) ` +
+                        `scale(${c.scale})`;
+                });
+            }
+
+            // Initial deterministic render for export mode
+            renderCards(0);
+
+            if (!isExportMode) {
+                function tick(now) {
+                    renderCards(now * 0.001);
+                    requestAnimationFrame(tick);
+                }
+                requestAnimationFrame(tick);
+            }
+
+            // Controls wiring
+            document.querySelectorAll('[data-pose]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    activePose = btn.dataset.pose;
+                    document.querySelectorAll('[data-pose]').forEach((b) => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    renderCards(performance.now() * 0.001);
+                });
+            });
+
+            const toggleAnimBtn = document.getElementById('toggle-anim');
+            toggleAnimBtn.addEventListener('click', () => {
+                animEnabled = !animEnabled;
+                toggleAnimBtn.textContent = `Animasi 3D: ${animEnabled ? 'ON' : 'OFF'}`;
+                toggleAnimBtn.classList.toggle('active', animEnabled);
+            });
+
+            const exportBtn = document.getElementById('btn-export');
+            exportBtn.addEventListener('click', async () => {
+                if (typeof htmlToImage === 'undefined') {
+                    alert('Library export belum termuat. Anda bisa menggunakan file PNG yang sudah tersedia di folder public/banners/karyawikrama-banner-1920x1080.png.');
+                    return;
+                }
+                const prevText = exportBtn.textContent;
+                exportBtn.textContent = 'Merender PNG...';
+                exportBtn.disabled = true;
+                try {
+                    const dataUrl = await htmlToImage.toPng(stage, {
+                        width: 1920,
+                        height: 1080,
+                        pixelRatio: 1,
+                        style: {
+                            transform: 'none',
+                        },
+                    });
+                    const link = document.createElement('a');
+                    link.download = `karyawikrama-banner-${activePose}-1920x1080.png`;
+                    link.href = dataUrl;
+                    link.click();
+                } catch (err) {
+                    console.error(err);
+                    alert('Gagal export dari browser (biasanya karena dibuka lewat file://). Jalankan via `php artisan serve` lalu buka http://127.0.0.1:8000/banners/index.html');
+                } finally {
+                    exportBtn.textContent = prevText;
+                    exportBtn.disabled = false;
+                }
+            });
+        })();
+    </script>
+</body>
+</html>
