@@ -12,8 +12,7 @@ class RedirectGuestToLogin
     public function handle(Request $request, Closure $next): Response
     {
         if (Auth::guest()) {
-            return redirect()->guest(route('login'))
-                ->with('error', 'Silakan masuk terlebih dahulu untuk melanjutkan.');
+            return redirect()->guest(route('login'));
         }
 
         return $next($request);
