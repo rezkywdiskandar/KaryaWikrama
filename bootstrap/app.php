@@ -12,6 +12,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Timpa alias "auth" bawaan dengan middleware redirect buatan sendiri.
+        // Route tetap memakai ->middleware('auth') tanpa perubahan.
+        $middleware->alias([
+            'auth' => \App\Http\Middleware\RedirectGuestToLogin::class,
+        ]);
+
         $middleware->validateCsrfTokens(except: [
             'midtrans/notification',
         ]);

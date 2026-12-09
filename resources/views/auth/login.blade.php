@@ -15,6 +15,12 @@
                 Masuk untuk memesan karya siswa, memantau progres custom order, atau mengelola etalase TEFA.
             </p>
 
+            @if (session('error'))
+                <div role="alert" class="mt-5 rounded-xl border border-orange-300 bg-orange-50 p-3.5 text-sm text-orange-800">
+                    {{ session('error') }}
+                </div>
+            @endif
+
             @if ($errors->any())
                 <div role="alert" class="mt-5 rounded-xl border border-red-300 bg-red-50 p-3.5 text-sm text-red-800">
                     {{ $errors->first() }}

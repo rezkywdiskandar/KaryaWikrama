@@ -59,6 +59,7 @@ class MidtransPaymentTest extends TestCase
         $response = $this->get(route('checkout.show', $produk->id));
 
         $response->assertRedirect(route('login'));
+        $this->assertSame(route('checkout.show', $produk->id), session('url.intended'));
     }
 
     public function test_regular_checkout_creates_order_and_requests_midtrans_snap_token(): void
