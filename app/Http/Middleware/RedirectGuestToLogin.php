@@ -9,9 +9,6 @@ use Symfony\Component\HttpFoundation\Response;
 
 class RedirectGuestToLogin
 {
-    /**
-     * Arahkan tamu (belum login) ke halaman login sebelum melanjutkan.
-     */
     public function handle(Request $request, Closure $next): Response
     {
         if (Auth::guest()) {
